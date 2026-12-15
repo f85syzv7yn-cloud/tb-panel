@@ -235,13 +235,49 @@ svg += `<path d="${ps.map((p, i) => `${i ? "L" : "M"}${(i * bw + bw / 2).toFixed
 return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px" preserveAspectRatio="none">${svg}</svg>
 <div class="row muted small"><span>${hm(mins[0][0])}</span><span>столбики: перевес покупок/продаж за минуту · линия: цена</span><span>${hm(mins[n - 1][0])}</span></div>`;
 }
+function forecastCard(v) {
+const f = v.forecast, t = v.track || {};
+if (!f) return `<div class="card"><b>🔮 Прогноз</b><div class="muted small" style="margin-top:6px">Копим данные — прогноз появится через 5 минут после запуска бота.</div></div>`;
+const V = {buy: ["🟢 ПОКУПАТЬ", "var(--green)"], sell: ["🔴 ПРОДАВАТЬ", "var(--red)"], wait: ["⚪ ЖДАТЬ", "var(--hint)"]}[f.side];
+const pos = Math.round((f.score + 1) / 2 * 100);
+let h = `<div class="card" style="border:1px solid ${V[1]}">
+<div class="row"><b>🔮 Прогноз на 15–60 минут</b><span class="muted small">${ago(f.ts)}</span></div>
+<div style="font-size:22px;font-weight:800;margin:8px 0 2px;color:${V[1]}">${V[0]}</div>
+<div class="muted small">сила сигнала: ${f.strength} (оценка ${f.score > 0 ? "+" : ""}${fmt(f.score, 2)} из ±1)</div>
+<div style="position:relative;height:8px;border-radius:4px;margin:8px 0;background:linear-gradient(90deg,var(--red),var(--hint) 50%,var(--green))">
+<div style="position:absolute;left:calc(${pos}% - 5px);top:-3px;width:10px;height:14px;border-radius:3px;background:var(--text)"></div></div>
+<div class="row muted small"><span>продавать</span><span>ждать</span><span>покупать</span></div>`;
+if (f.note) h += `<div class="small" style="margin-top:8px">⚠️ ${esc(f.note)}</div>`;
+if (f.plan && f.side !== "wait") {
+const p = f.plan;
+h += `<div class="kv" style="margin-top:10px">
+<span>Вход</span><span>около ${nn(p.entry)} $</span>
+<span>Стоп</span><span class="neg">${nn(p.stop)} $ (−${fmt(p.risk_pct, 2)}%)</span>
+<span>Цель</span><span class="pos">${nn(p.target)} $ (+${fmt(p.reward_pct, 2)}%)</span>
+<span>Прибыль / риск</span><span>${fmt(p.rr, 1)} к 1</span></div>
+<div class="muted small" style="margin-top:4px">В MT5 цена BTCUSD может отличаться на несколько $ — ставь стоп и цель на те же <b>проценты</b> от своей цены входа.</div>`;
+}
+h += `<div style="margin-top:10px">${(f.reasons || []).map(r => `<div class="small" style="margin:3px 0">${r[0] === "buy" ? "🟢" : r[0] === "sell" ? "🔴" : "⚪"} ${esc(r[1])}</div>`).join("")}</div>`;
+const st = t.all, dy = t.day;
+h += `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--bg2)"><b class="small">Как прогнозы сбывались</b>`;
+if (!st) h += `<div class="muted small" style="margin-top:4px">Пока ни один прогноз «покупать/продавать» не проверен. Бот сам засекает каждый такой прогноз и смотрит, что было дальше: дошла цена до цели, до стопа или прошёл час.</div>`;
+else h += `<div class="kv small" style="margin-top:6px">
+<span>За сутки</span><span>${dy ? `${dy.right} из ${dy.n} верных (${dy.pct}%)` : "—"}</span>
+<span>Всего</span><span>${st.right} из ${st.n} верных (${st.pct}%) · цель ${st.targets}, стоп ${st.stops}</span>
+<span>Если бы по 1000 $</span><span class="num ${cls(st.usd1000)}">${sg(st.usd1000, 2)} $ (с комиссией)</span></div>
+${(t.last || []).slice(0, 5).map(r => `<div class="row small" style="margin:3px 0"><span>${hm(r.ts)} ${r.side === "buy" ? "🟢 покупка" : "🔴 продажа"} от ${nn(r.price)}</span><span>${r.result === "target" ? "✅ цель" : r.result === "stop" ? "❌ стоп" : "⏱ час прошёл"} <span class="${cls(r.move)}">${sg(r.move, 2)}%</span></span></div>`).join("")}`;
+if (t.open) h += `<div class="muted small" style="margin-top:6px">Сейчас проверяется: ${t.open.side === "buy" ? "покупка" : "продажа"} от ${nn(t.open.price)} $ (${ago(t.open.ts)}).</div>`;
+h += `<div class="muted small" style="margin-top:8px">Прогноз по стакану — подсказка на короткий срок, не гарантия. Верь цифрам «как сбывались», а не одной стрелке. Для BTC бот использует этот прогноз и в своей стратегии: не входит, пока стакан явно против (ждёт до 4 ч).</div></div></div>`;
+return h;
+}
 function renderBook() {
 const v = bk;
 if (!v || !v.updated) { $("#bookbody").innerHTML = `<div class="card empty">Агент «Стакан» запускается — данные появятся через полминуты.</div>`; return; }
 const b = v.book, sm = v.summary || {}, f = v.flow;
 const mood = {buy: ["🟢", "Сейчас сильнее покупатели"], sell: ["🔴", "Сейчас сильнее продавцы"], flat: ["⚪", "Равновесие — явного перевеса нет"]}[sm.mood || "flat"];
 const d1 = b.depth["1.0"];
-let h = `<div class="card"><div class="row"><span class="muted">BTC · ${esc(b.exchanges.join(" + "))}</span><span class="muted small">обновлено ${ago(v.updated)}</span></div>
+let h = forecastCard(v);
+h += `<div class="card"><div class="row"><span class="muted">BTC · ${esc(b.exchanges.join(" + "))}</span><span class="muted small">обновлено ${ago(v.updated)}</span></div>
 <div class="row"><span class="big">${nn(b.mid)} $</span></div>
 <div style="font-size:17px;font-weight:700;margin:6px 0">${mood[0]} ${mood[1]}</div>
 ${flowBar("За 1 минуту", f["1m"])}${flowBar("За 5 минут", f["5m"])}${flowBar("За 15 минут", f["15m"])}
