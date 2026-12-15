@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Торговая панель</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+--bg2: var(--tg-theme-secondary-bg-color, #171a21);
+--card: var(--tg-theme-section-bg-color, #1c2029);
+--text: var(--tg-theme-text-color, #e9edf3);
+--hint: var(--tg-theme-hint-color, #8a93a3);
+--accent: var(--tg-theme-button-color, #3b82f6);
+--accent-text: var(--tg-theme-button-text-color, #ffffff);
+--sep: color-mix(in srgb, var(--hint) 22%, transparent);
+--green: #22a35a; --red: #e5484d; --amber: #d69e2e;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--bg2); color: var(--text); font: 15px/1.45 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--bg2); padding: 12px 16px 0; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+h1 { font-size: 18px; margin: 0; font-weight: 650; }
+.pill { border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; background: var(--card); color: var(--green); }
+.pill.on { color: var(--amber); }
+nav { display: flex; gap: 3px; margin-top: 12px; background: var(--card); border-radius: 12px; padding: 4px; }
+nav button { flex: 1; border: 0; background: transparent; color: var(--hint); padding: 7px 0 6px; border-radius: 9px; font-size: 11px; font-weight: 600; line-height: 1.2; }
+nav button b { display: block; font-size: 17px; font-weight: 400; }
+nav button.act { background: var(--accent); color: var(--accent-text); }
+main { padding: 12px 16px 40px; }
+section { display: none; } section.act { display: block; }
+.card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+.tip { background: color-mix(in srgb, var(--accent) 12%, var(--card)); border-radius: 12px; padding: 11px 13px; margin-bottom: 12px; font-size: 13px; }
+.tip b { display: block; margin-bottom: 2px; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.muted { color: var(--hint); font-size: 13px; }
+.small { font-size: 12px; }
+.big { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+.pos { color: var(--green); } .neg { color: var(--red); } .warn { color: var(--amber); }
+.badge { display: inline-block; font-size: 11px; font-weight: 650; padding: 2px 7px; border-radius: 6px; background: var(--bg2); color: var(--hint); margin-left: 4px; vertical-align: 2px; }
+.badge.live { background: color-mix(in srgb, var(--red) 20%, transparent); color: var(--red); }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--hint); margin: 20px 4px 8px; font-weight: 650; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; margin-top: 10px; font-size: 14px; }
+.kv span:nth-child(odd) { color: var(--hint); }
+.kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+.feed div { padding: 9px 0; border-top: 1px solid var(--sep); font-size: 13px; white-space: pre-wrap; }
+.feed div:first-child { border-top: 0; }
+.feed time { color: var(--hint); font-size: 12px; display: block; }
+button.btn { width: 100%; border: 0; border-radius: 10px; padding: 11px; font-weight: 650; font-size: 14px; background: var(--accent); color: var(--accent-text); margin-top: 10px; }
+button.danger { background: color-mix(in srgb, var(--red) 18%, var(--card)); color: var(--red); }
+.seg { display: flex; background: var(--card); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; border: 0; background: transparent; color: var(--hint); padding: 8px; border-radius: 8px; font-weight: 650; font-size: 14px; }
+.seg button.act { background: var(--bg2); color: var(--text); }
+.step { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }
+.step i { font-style: normal; flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--bg2); color: var(--hint); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.profit { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--sep); display: flex; justify-content: space-between; align-items: baseline; }
+.ad { padding: 10px 0; border-top: 1px solid var(--sep); }
+.ad:first-child { border-top: 0; }
+.flag { color: var(--amber); font-size: 12px; }
+.rel { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; }
+.rel.h { background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--green); }
+.rel.m { background: color-mix(in srgb, var(--amber) 20%, transparent); color: var(--amber); }
+.rel.l { background: color-mix(in srgb, var(--red) 20%, transparent); color: var(--red); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow: auto; margin-top: 6px; }
+.chip { border: 1px solid var(--sep); background: transparent; color: var(--text); border-radius: 999px; padding: 5px 11px; font-size: 12px; }
+.chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+label.f { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 1px solid var(--sep); gap: 10px; font-size: 14px; }
+label.f small { display: block; color: var(--hint); font-size: 12px; }
+input[type=number] { width: 100px; background: var(--bg2); color: var(--text); border: 1px solid var(--sep); border-radius: 8px; padding: 7px 8px; font-size: 15px; text-align: right; }
+.empty { color: var(--hint); text-align: center; padding: 26px 10px; }
+.err { background: color-mix(in srgb, var(--red) 12%, var(--card)); color: var(--red); border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 13px; }
+details { margin-top: 10px; }
+details summary { cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 600; padding: 8px 2px; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details summary::after { content: " ▾"; }
+details[open] summary::after { content: " ▴"; }
+dl { margin: 0; } dt { font-weight: 650; margin-top: 12px; } dt:first-child { margin-top: 0; } dd { margin: 3px 0 0; color: var(--hint); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+<div class="top">
+<h1>Торговая панель</h1>
+<button id="pause" class="pill">…</button>
+</div>
+<nav>
+<button data-t="home" class="act"><b>💼</b>Счета</button>
+<button data-t="fut"><b>📈</b>Сделки</button>
+<button data-t="sig"><b>📡</b>Сигналы</button>
+<button data-t="stk"><b>📊</b>Акции</button>
+<button data-t="p2p"><b>🔄</b>Связки</button>
+<button data-t="agents"><b>🤖</b>Агенты</button>
+<button data-t="help"><b>❓</b>Словарь</button>
+</nav>
+</header>
+<main>
+<div id="error"></div>
+<section id="home" class="act"></section>
+<section id="fut"></section>
+<section id="p2p">
+<div class="seg" id="mode" style="margin-bottom:12px"><button data-m="p2p" class="act">P2P</button><button data-m="spot">Биржи</button><button data-m="fund">Фандинг</button></div>
+<div id="m_p2p">
+<div class="tip"><b>Как зарабатывать на P2P</b>Бот ищет, где купить USDT подешевле и где продать подороже. Сделки делаешь ты сам на бирже, бот только подсказывает.</div>
+<div class="seg" id="fiat"><button data-f="RUB">В рублях ₽</button><button data-f="USD">В долларах $</button></div>
+<div id="p2pbody"><div class="empty">Загрузка…</div></div>
+</div>
+<div id="m_spot" style="display:none">
+<div class="tip"><b>Арбитраж между биржами</b>Одна и та же монета на разных биржах стоит чуть по-разному. Покупаешь там, где дешевле, переводишь монету и продаёшь там, где дороже. Банковские карты не нужны — всё в USDT.</div>
+<div id="spotbody"><div class="empty">Загрузка…</div></div>
+</div>
+<div id="m_fund" style="display:none">
+<div class="tip"><b>Арбитраж фандинга</b>Покупаешь монету на споте и на ту же сумму открываешь шорт на фьючерсах той же биржи. Рост и падение цены друг друга гасят, а шорт получает плату (фандинг) каждые несколько часов.</div>
+<div id="fundbody"><div class="empty">Загрузка…</div></div>
+</div>
+</section>
+<section id="sig">
+<div class="seg" id="sigtop" style="margin-bottom:12px"><button data-s="book" class="act">📚 Стакан BTC</button><button data-s="coins">🪙 Монеты</button></div>
+<div id="s_book">
+<div class="tip"><b>Стакан BTC — как Bookmap, только проще</b>Бот складывает заявки с Binance, Bybit и OKX и каждые 20 секунд ищет «стены» — уровни, где заявок в разы больше обычного (яркие полосы в Bookmap). А по ленте сделок смотрит, кто сильнее давит «по рынку»: покупатели или продавцы (зелёные и красные шары). Сделки по этим сигналам бот сам не открывает — это подсказки для твоей торговли в MT5.</div>
+<div id="bookbody"><div class="empty">Загрузка…</div></div>
+</div>
+<div id="s_coins" style="display:none">
+<div class="tip"><b>Сигналы по крипте</b>Та же стратегия, что торгует на счетах бота, но по 30 крупнейшим монетам. Здесь видно, где она сейчас в лонге или шорте, где вход свежий и какие монеты близко к входу. Сделки по этим сигналам бот сам не открывает — решаешь ты.</div>
+<div class="seg" id="sigf" style="margin-bottom:12px"><button data-g="fresh" class="act">Свежие</button><button data-g="pos">В позиции</button><button data-g="near">Скоро вход</button></div>
+<div id="sigbody"><div class="empty">Загрузка…</div></div>
+</div>
+</section>
+<section id="stk">
+<div class="tip"><b>Акции</b>Бумажные счета: бот сам покупает и продаёт акции на виртуальные деньги, как с криптой. Котировки с задержкой ~15 минут. Только покупка: когда тренд вниз, бот просто стоит в деньгах и ждёт.</div>
+<div class="seg" id="stkm" style="margin-bottom:12px"></div>
+<div id="stkbody"><div class="empty">Загрузка…</div></div>
+</section>
+<section id="agents"></section>
+<section id="help">
+<div class="card"><dl>
+<dt>Бумажный счёт</dt><dd>Виртуальные деньги. Бот торгует «понарошку», чтобы проверить стратегию без риска. Настоящие деньги не тратятся.</dd>
+<dt>Ставка на рост (лонг)</dt><dd>Покупаем сейчас, зарабатываем, если цена вырастет.</dd>
+<dt>Ставка на падение (шорт)</dt><dd>Зарабатываем, если цена упадёт. Возможно только на фьючерсах.</dd>
+<dt>Фьючерсы</dt><dd>Торговля «на цену» монеты без покупки самой монеты. Можно ставить и на рост, и на падение.</dd>
+<dt>Плечо (3x)</dt><dd>Позиция в 3 раза больше вложенных денег. Прибыль и убыток тоже в 3 раза больше.</dd>
+<dt>Стоп-лосс</dt><dd>Цена, при которой бот сам закроет сделку, чтобы убыток не стал больше. Главная защита.</dd>
+<dt>Тейк-профит</dt><dd>Цена, при которой бот закроет сделку с прибылью.</dd>
+<dt>Ликвидация</dt><dd>Цена, при которой биржа сама закроет позицию и заберёт вложенные деньги. Стоп всегда стоит раньше неё.</dd>
+<dt>Фандинг</dt><dd>Небольшая плата между покупателями и продавцами фьючерсов каждые 8 часов (обычно ±0,01%).</dd>
+<dt>USDT</dt><dd>«Цифровой доллар»: монета, которая всегда стоит примерно 1 $.</dd>
+<dt>P2P</dt><dd>Покупка и продажа USDT напрямую у людей за рубли или доллары через биржу-гаранта.</dd>
+<dt>Связка</dt><dd>Купить USDT у одного человека подешевле и продать другому подороже. Разница — твой заработок.</dd>
+<dt>Арбитраж между биржами</dt><dd>Купить монету на бирже, где она дешевле, перевести и продать там, где дороже. Риск: пока монета переводится, цена может измениться; вывод иногда закрыт.</dd>
+<dt>Арбитраж фандинга</dt><dd>Спот + шорт на ту же сумму: от цены почти не зависишь, зарабатываешь на плате фандинга. Риск: ставка может стать отрицательной.</dd>
+<dt>% годовых</dt><dd>Сколько принесла бы схема за год, если бы ставка не менялась. На деле ставка меняется, это ориентир.</dd>
+<dt>Надёжность продавца</dt><dd>Оценка бота: сколько у человека сделок, сколько из них успешных, нет ли подозрительно «слишком хорошей» цены.</dd>
+</dl></div>
+<div class="card muted">Бот подсказывает, но решения принимаешь ты. Это не финансовый совет.</div>
+</section>
+</main>
+<script>
+const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = (x, d = 2) => x == null || isNaN(x) ? "—" : Number(x).toLocaleString("ru-RU", {maximumFractionDigits: d, minimumFractionDigits: 0});
+const px = x => x == null ? "—" : (Math.abs(x) >= 100 ? fmt(x, 2) : Math.abs(x) >= 1 ? fmt(x, 4) : fmt(x, 6));
+const sg = (x, d = 2) => (x > 0 ? "+" : "") + fmt(x, d);
+const cls = x => x > 0 ? "pos" : x < 0 ? "neg" : "";
+const ago = t => { if (!t) return "ещё не было"; const s = Date.now() / 1000 - t; return s < 90 ? "только что" : s < 3600 ? `${Math.round(s/60)} мин назад` : `${Math.round(s/3600)} ч назад`; };
+const SIDE = {long: "📈 Ставка на рост", short: "📉 Ставка на падение"};
+const rel = s => s >= 70 ? `<span class="rel h">надёжный</span>` : s >= 40 ? `<span class="rel m">средне</span>` : `<span class="rel l">рискованно</span>`;
+let state = null, p2p = null, fiat = null, tab = "home";
+const API_BASE = (new URLSearchParams(location.search).get("api") || "").replace(/\/$/, "");
+async function api(path, body) {
+const r = await fetch(API_BASE + path, {method: body ? "POST" : "GET", headers: {"X-Init-Data": tg?.initData || "", "Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+const j = await r.json().catch(() => ({}));
+if (!r.ok) throw new Error(j.error || r.status);
+return j;
+}
+function showErr(e) { $("#error").innerHTML = e ? `<div class="err">${esc(e)}</div>` : ""; }
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+tab = b.dataset.t;
+document.querySelectorAll("nav button").forEach(x => x.classList.toggle("act", x === b));
+document.querySelectorAll("section").forEach(s => s.classList.toggle("act", s.id === tab));
+tg?.HapticFeedback?.selectionChanged(); window.scrollTo(0, 0);
+if (tab === "p2p") { if (mode === "p2p") loadP2P(); else loadArb(); }
+if (tab === "sig") { if (sigtop === "book") loadBook(); else loadSig(); }
+if (tab === "stk") renderStk();
+});
+let sigtop = "book", bk = null;
+document.querySelectorAll("#sigtop button").forEach(b => b.onclick = () => {
+sigtop = b.dataset.s;
+document.querySelectorAll("#sigtop button").forEach(x => x.classList.toggle("act", x === b));
+$("#s_book").style.display = sigtop === "book" ? "" : "none";
+$("#s_coins").style.display = sigtop === "coins" ? "" : "none";
+tg?.HapticFeedback?.selectionChanged();
+if (sigtop === "book") loadBook(); else loadSig();
+});
+setInterval(() => { if (!document.hidden && tab === "sig" && sigtop === "book") loadBook(); }, 30000);
+async function loadBook() {
+try { bk = await api("/api/book"); renderBook(); }
+catch (e) { $("#bookbody").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+const nn = x => Number(x).toLocaleString("ru-RU", {maximumFractionDigits: 0});
+const hm = t => new Date(t * 1000).toLocaleTimeString("ru-RU", {hour: "2-digit", minute: "2-digit"});
+function flowBar(label, f) {
+const sh = f.share;
+return `<div style="margin:6px 0"><div class="row small"><span>${label}</span><span><span class="pos">куплено ${fmt(f.buy, 1)}</span> · <span class="neg">продано ${fmt(f.sell, 1)} BTC</span></span></div>
+<div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:3px"><div style="width:${sh}%;background:var(--green)"></div><div style="width:${100 - sh}%;background:var(--red)"></div></div></div>`;
+}
+function ladder(b) {
+const rows = b.profile || [];
+if (!rows.length) return "";
+const wallSet = new Set((b.walls || []).map(w => w.side + w.price));
+const mx = Math.max(...rows.map(r => r[2])), H = 7, W = 320, L = 62;
+let y = 0, svg = "", priceY = null;
+for (const [p, sd, q] of rows) {
+if (priceY === null && p < b.mid) { priceY = y; }
+const w = Math.max(1, (W - L - 52) * Math.sqrt(q / mx));
+const col = wallSet.has(sd + p) ? "#f5c518" : sd === "a" ? "var(--red)" : "var(--green)";
+svg += `<rect x="${L}" y="${y}" width="${w.toFixed(1)}" height="${H - 1}" fill="${col}" opacity="${wallSet.has(sd + p) ? 1 : .55}"/>`;
+if (wallSet.has(sd + p)) svg += `<text x="${L - 4}" y="${y + H - 1}" font-size="7" text-anchor="end" fill="currentColor">${nn(p)}</text><text x="${L + w + 3}" y="${y + H - 1}" font-size="7" fill="currentColor">${fmt(q, 0)} BTC</text>`;
+y += H;
+}
+if (priceY !== null) svg += `<line x1="0" x2="${W}" y1="${priceY - .5}" y2="${priceY - .5}" stroke="currentColor" stroke-dasharray="3 3"/><text x="0" y="${priceY - 2}" font-size="8" font-weight="700" fill="currentColor">${nn(b.mid)}</text>`;
+return `<svg viewBox="0 0 ${W} ${y}" style="width:100%;height:${y * 1.1}px">${svg}</svg>
+<div class="muted small">Красное — заявки на продажу (выше цены), зелёное — на покупку (ниже). <b style="color:#f5c518">Жёлтое</b> — стены. Шаг ${b.step} $, видно ±1.5% от цены.</div>`;
+}
+function deltaChart(mins) {
+if (mins.length < 3) return `<div class="muted small">История копится — график появится через несколько минут.</div>`;
+const W = 320, H = 90, n = mins.length, bw = W / n;
+const d = mins.map(m => m[1] - m[2]), mx = Math.max(...d.map(Math.abs)) || 1;
+const ps = mins.map(m => m[3]), lo = Math.min(...ps), hi = Math.max(...ps);
+let svg = `<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="currentColor" stroke-opacity=".25"/>`;
+d.forEach((v, i) => { const h = Math.abs(v) / mx * (H / 2 - 2);
+svg += `<rect x="${(i * bw + .5).toFixed(1)}" y="${(v >= 0 ? H / 2 - h : H / 2).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${v >= 0 ? "var(--green)" : "var(--red)"}" opacity=".7"/>`; });
+const Y = p => H - 4 - (p - lo) / ((hi - lo) || 1) * (H - 8);
+svg += `<path d="${ps.map((p, i) => `${i ? "L" : "M"}${(i * bw + bw / 2).toFixed(1)},${Y(p).toFixed(1)}`).join("")}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px" preserveAspectRatio="none">${svg}</svg>
+<div class="row muted small"><span>${hm(mins[0][0])}</span><span>столбики: перевес покупок/продаж за минуту · линия: цена</span><span>${hm(mins[n - 1][0])}</span></div>`;
+}
+function renderBook() {
+const v = bk;
+if (!v || !v.updated) { $("#bookbody").innerHTML = `<div class="card empty">Агент «Стакан» запускается — данные появятся через полминуты.</div>`; return; }
+const b = v.book, sm = v.summary || {}, f = v.flow;
+const mood = {buy: ["🟢", "Сейчас сильнее покупатели"], sell: ["🔴", "Сейчас сильнее продавцы"], flat: ["⚪", "Равновесие — явного перевеса нет"]}[sm.mood || "flat"];
+const d1 = b.depth["1.0"];
+let h = `<div class="card"><div class="row"><span class="muted">BTC · ${esc(b.exchanges.join(" + "))}</span><span class="muted small">обновлено ${ago(v.updated)}</span></div>
+<div class="row"><span class="big">${nn(b.mid)} $</span></div>
+<div style="font-size:17px;font-weight:700;margin:6px 0">${mood[0]} ${mood[1]}</div>
+${flowBar("За 1 минуту", f["1m"])}${flowBar("За 5 минут", f["5m"])}${flowBar("За 15 минут", f["15m"])}
+<div class="muted small" style="margin-top:6px">В стакане рядом с ценой (±1%): ждут покупки <b class="pos">${fmt(d1.bid, 0)} BTC</b>, продажи <b class="neg">${fmt(d1.ask, 0)} BTC</b>${sm.ratio > 1.3 ? " — покупателей заметно больше" : sm.ratio < 0.77 ? " — продавцов заметно больше" : ""}.</div>
+${(sm.tips || []).map(t => `<div class="small" style="margin-top:6px">💡 ${esc(t)}</div>`).join("")}</div>`;
+const walls = (b.walls || []).slice();
+const up = walls.filter(w => w.side === "a").sort((x, y) => x.dist - y.dist).slice(0, 4);
+const dn = walls.filter(w => w.side === "b").sort((x, y) => y.dist - x.dist).slice(0, 4);
+const wl = w => `<div class="row small" style="margin:3px 0"><span>${w.side === "a" ? "🔴" : "🟢"} ${nn(w.price)} $</span><span><b>${fmt(w.qty, 0)} BTC</b> · ${w.dist > 0 ? "+" : ""}${fmt(w.dist, 2)}%${w.x ? ` · в ${fmt(w.x, 0)}× больше соседей` : ""}</span></div>`;
+h += `<h2>Стены</h2><div class="card">
+<div class="muted small">Выше цены — продажи (сопротивление):</div>${up.length ? up.map(wl).join("") : `<div class="muted small">крупных стен нет в пределах 3%</div>`}
+<div class="muted small" style="margin-top:8px">Ниже цены — покупки (поддержка):</div>${dn.length ? dn.map(wl).join("") : `<div class="muted small">крупных стен нет в пределах 3%</div>`}
+<div style="margin-top:10px">${ladder(b)}</div></div>`;
+h += `<h2>Сигналы стакана</h2><div class="card feed">${v.events.length ? v.events.map(e => `<div><time>${hm(e.ts)} · ${nn(e.price)} $</time>${e.side === "buy" ? "🟢" : e.side === "sell" ? "🔴" : "⚠️"} ${esc(e.text)}</div>`).join("")
+: `<div class="empty">Пока тихо. Здесь появятся: давление покупателей/продавцов, новые и исчезнувшие стены, пробои стен, крупные игроки.</div>`}</div>`;
+h += `<h2>Перевес по минутам (час)</h2><div class="card">${deltaChart(v.minutes || [])}</div>`;
+h += `<h2>Крупные сделки (от ${fmt(v.big, 0)} BTC)</h2><div class="card">${v.bigs.length ? v.bigs.map(x => `<div class="row small" style="margin:3px 0"><span>${hm(x.ts)} ${x.side === "buy" ? "🟢 купили" : "🔴 продали"}</span><span><b>${fmt(x.qty, 2)} BTC</b> по ${nn(x.price)} $</span></div>`).join("") : `<div class="muted small">За последние минуты крупных сделок не было.</div>`}</div>`;
+h += `<div class="muted small" style="margin:12px 4px">Как пользоваться: не покупай прямо под стеной продаж и не продавай прямо над стеной покупок; стоп ставь <b>за</b> стеной, а не перед ней. Стены могут исчезнуть в любой момент — это подсказка, а не гарантия. Цена BTCUSD в MT5 у брокера может отличаться на несколько долларов, важны уровни, а не точная цифра. Не инвестиционный совет.</div>`;
+$("#bookbody").innerHTML = h;
+}
+let stkm = null;
+const STOCK_NAME = {SBER: "Сбербанк", GAZP: "Газпром", LKOH: "Лукойл", VTBR: "ВТБ", ROSN: "Роснефть", GMKN: "Норникель",
+AAPL: "Apple", TSLA: "Tesla", NVDA: "Nvidia", MSFT: "Microsoft", AMZN: "Amazon", GOOGL: "Google", META: "Meta"};
+function marketOpen(type) {
+const tz = type === "moex" ? "Europe/Moscow" : "America/New_York";
+const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: tz, weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23"})
+.formatToParts(new Date()).map(x => [x.type, x.value]));
+const m = +p.hour * 60 + +p.minute, wd = !["Sat", "Sun"].includes(p.weekday);
+return wd && (type === "moex" ? m >= 600 && m < 1430 : m >= 570 && m < 960);
+}
+function renderStk() {
+const ds = (state?.desks || []).filter(d => d.stocks);
+if (!ds.length) { $("#stkm").innerHTML = ""; $("#stkbody").innerHTML = `<div class="card empty">Счетов с акциями пока нет.</div>`; return; }
+if (!ds.some(d => d.market === stkm)) stkm = ds[0].market;
+$("#stkm").innerHTML = ds.map(d => `<button data-k="${esc(d.market)}" class="${d.market === stkm ? "act" : ""}">${d.type === "moex" ? "🇷🇺 " : "🇺🇸 "}${esc(d.title)}</button>`).join("");
+document.querySelectorAll("#stkm button").forEach(b => b.onclick = () => { stkm = b.dataset.k; tg?.HapticFeedback?.selectionChanged(); renderStk(); });
+const d = ds.find(x => x.market === stkm), c = d.currency || "$";
+const day = t => new Date(t * 1000).toLocaleDateString("ru-RU", {day: "2-digit", month: "2-digit"});
+const open = marketOpen(d.type);
+let h = `<div class="card"><div class="row"><span class="muted">Счёт «${esc(d.title)}»</span><span class="badge">${open ? "🟢 биржа открыта" : "🌙 биржа закрыта"}</span></div>
+<div class="row"><span class="big">${fmt(d.equity, 0)} ${c}</span><span class="num ${cls(d.equity - d.start)}">${sg(d.equity - d.start, 0)} ${c}</span></div>
+<div class="muted small">начинали с ${fmt(d.start, 0)} ${c} · стратегия «${esc(d.strategy.replace("Лучшая: ", ""))}» на ${d.timeframe === "1d" ? "дневных" : "часовых"} свечах · сделок закрыто: ${d.trades}${d.type === "moex" ? "" : ""}</div>
+<div class="muted small">${d.type === "moex" ? "Торги: будни 10:00–23:50 МСК" : "Торги: будни 9:30–16:00 по Нью-Йорку (зимой 17:30–00:00 МСК)"}</div></div>`;
+h += d.stocks.map(x => {
+const p = d.positions.find(q => q.symbol === x.symbol);
+const st = x.state === "long"
+? `🟢 Тренд вверх — стратегия «в покупке» с ${day(x.since)} (${sg(x.pnl, 1)}% с того дня)`
+: x.state === "wait" ? `⚪ Тренд вниз — стратегия ждёт сигнала на покупку${x.since ? ` (вышла ${day(x.since)})` : ""}`
+: `⏳ Анализ появится после первой закрытой свечи`;
+const bot = p ? `<div class="kv" style="margin-top:6px">
+<span>💼 У бота</span><span>${fmt(p.qty, 0)} шт по ${px(p.entry)} ${c}</span>
+<span>Итог сделки</span><span class="num ${cls(p.pnl)}">${sg(p.pnl, 0)} ${c} (${sg(p.pnl_pct, 1)}%)</span>
+<span>Стоп</span><span>${px(p.stop)} ${c}</span></div>`
+: `<div class="muted small" style="margin-top:6px">💼 У бота: не куплено${x.state === "long" ? " — купит при ближайшей проверке" : ""}</div>`;
+return `<div class="card"><div class="row"><b>${esc(STOCK_NAME[x.symbol] || x.symbol)} <span class="muted small">${esc(x.symbol)}</span></b>
+<span>${x.price != null ? `${px(x.price)} ${c}` : "—"} ${x.chg != null ? `<span class="num ${cls(x.chg)}">${sg(x.chg, 2)}%</span>` : ""}</span></div>
+<div class="small" style="margin-top:4px">${st}</div>${bot}</div>`;
+}).join("");
+h += `<div class="muted small" style="margin:12px 4px">% за день — к закрытию прошлого торгового дня. Это виртуальный счёт, не инвестиционный совет.</div>`;
+$("#stkbody").innerHTML = h;
+}
+let sig = null, sigf = "fresh";
+document.querySelectorAll("#sigf button").forEach(b => b.onclick = () => {
+sigf = b.dataset.g;
+document.querySelectorAll("#sigf button").forEach(x => x.classList.toggle("act", x === b));
+tg?.HapticFeedback?.selectionChanged(); renderSig();
+});
+async function loadSig() {
+try { sig = await api("/api/signals"); renderSig(); }
+catch (e) { $("#sigbody").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+function renderSig() {
+if (!sig?.updated) { $("#sigbody").innerHTML = `<div class="empty">Первая проверка идёт — обычно 1–2 минуты после запуска бота.</div>`; return; }
+const it = sig.items || [];
+const inPos = it.filter(x => x.state !== "wait"), fresh = inPos.filter(x => x.bars <= 3);
+const near = it.filter(x => x.state === "wait").sort((a, b) => a.to_level - b.to_level).slice(0, 10);
+const day = t => new Date(t * 1000).toLocaleDateString("ru-RU", {day: "2-digit", month: "2-digit"});
+const posCard = x => {
+const L = x.state === "long";
+return `<div class="card">
+<div class="row"><b>${esc(x.coin)} <span class="badge">${L ? "🟢 ЛОНГ" : "🔴 ШОРТ"}</span>${x.bars <= 1 ? ` <span class="badge live">НОВЫЙ</span>` : ""}</b>
+<span class="num ${cls(x.pnl)}">${sg(x.pnl, 1)}%</span></div>
+<div class="kv">
+<span>Вход</span><span>${px(x.entry)} · ${day(x.since)} (${x.bars} дн. назад)</span>
+<span>Сейчас</span><span>${px(x.price)}</span>
+<span>Стоп</span><span>${px(x.stop)} (${fmt(Math.abs(x.stop / x.price - 1) * 100, 1)}% от цены)</span>
+<span>Выход по стратегии</span><span>${L ? "ниже" : "выше"} ${px(x.exit_level)}</span>
+</div>
+${x.bars > 3 ? `<div class="muted small" style="margin-top:6px">Вход был давно — догонять поздно, лучше ждать нового сигнала.</div>` : ""}
+</div>`;
+};
+let h = `<div class="muted small" style="margin:0 4px 8px">обновлено ${ago(sig.updated)} · стратегия «${esc(sig.strategy)}», дневные свечи Binance · % без плеча</div>`;
+if (sigf === "fresh") h += fresh.length ? fresh.sort((a, b) => a.bars - b.bars).map(posCard).join("")
+: `<div class="card empty">Свежих входов (за последние 3 дня) нет. Стратегия дневная: новые сигналы бывают несколько раз в месяц. Загляни во «Скоро вход».</div>`;
+if (sigf === "pos") h += inPos.length ? inPos.sort((a, b) => a.bars - b.bars).map(posCard).join("") : `<div class="card empty">Стратегия сейчас ни в одной монете не в позиции.</div>`;
+if (sigf === "near") h += near.length ? `<div class="card">${near.map(x => `<div class="ad"><div class="row"><b>${esc(x.coin)}</b><span>до ${x.dir === "long" ? "лонга" : "шорта"}: <b>${fmt(x.to_level, 1)}%</b></span></div>
+<div class="muted small">сейчас ${px(x.price)} · вход, если цена ${x.dir === "long" ? "поднимется выше" : "опустится ниже"} ${px(x.level)} (тренд ${x.dir === "long" ? "вверх" : "вниз"})</div></div>`).join("")}</div>`
+: `<div class="card empty">Все монеты уже в позиции.</div>`;
+h += `<div class="muted small" style="margin:12px 4px">⚠ Это не инвестиционный совет. Стратегия проверена на истории: прибыльных сделок ~30%, но прибыльные крупнее убыточных. Всегда ставь стоп.</div>`;
+$("#sigbody").innerHTML = h;
+}
+const viewer = () => state?.role === "viewer";
+$("#pause").onclick = () => {
+if (!state || viewer()) return;
+const want = !state.paused;
+tg?.showConfirm(want ? "Остановить открытие новых сделок? Уже открытые сделки и их стопы продолжат работать." : "Снова разрешить боту открывать сделки?", async ok => {
+if (!ok) return;
+await api("/api/pause", {paused: want}); await load();
+});
+};
+function renderFriend() {
+$("#pause").textContent = "👤 Мой раздел";
+document.querySelector('nav button[data-t="fut"]').style.display = "none";
+document.querySelector('nav button[data-t="stk"]').style.display = "none";
+const homeBtn = document.querySelector('nav button[data-t="home"]');
+homeBtn.innerHTML = "<b>🏠</b>Главная";
+const s = state;
+let h = `<div class="tip"><b>👋 Это твой личный раздел</b>Здесь только твои уведомления и твои настройки. Связки бот подбирает под твою сумму и твои банки — вкладка «Связки».</div>`;
+h += `<button class="btn" id="go_p2p">🔄 Открыть P2P-связки</button>`;
+h += `<h2>Мои уведомления</h2><div class="card feed">${s.events.length ? s.events.slice(0, 30).map(e => `<div><time>${new Date(e.ts*1000).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</time>${esc(e.text)}</div>`).join("") : `<div class="empty">Пока тихо. Когда бот найдёт выгодную связку под твои настройки, она появится здесь и придёт в чат.</div>`}</div>`;
+$("#home").innerHTML = h;
+$("#go_p2p").onclick = () => document.querySelector('nav button[data-t="p2p"]').click();
+}
+function chart(pts, start) {
+if (pts.length < 2) return `<div class="muted small" style="margin-top:8px">График баланса появится через пару часов — бот записывает баланс раз в час.</div>`;
+const W = 320, H = 90, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]).concat([start]);
+const x0 = xs[0], x1 = xs[xs.length - 1], lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.1 || 1;
+const X = t => (t - x0) / (x1 - x0 || 1) * W, Y = v => H - (v - lo + pad) / (hi - lo + 2 * pad) * H;
+const d = pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+const last = pts[pts.length - 1][1], up = last >= start;
+const col = up ? "var(--green)" : "var(--red)";
+const day = t => new Date(t * 1000).toLocaleDateString("ru-RU", {day: "2-digit", month: "2-digit"});
+return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px;margin-top:10px" preserveAspectRatio="none">
+<line x1="0" x2="${W}" y1="${Y(start)}" y2="${Y(start)}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 4"/>
+<path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+<div class="row muted small"><span>${day(x0)}</span><span>баланс за ${Math.max(1, Math.round((x1 - x0) / 86400))} дн.</span><span>${day(x1)}</span></div>`;
+}
+function renderAccounts() {
+if (viewer()) return renderFriend();
+const s = state;
+$("#pause").textContent = viewer() ? "👁 Просмотр" : s.paused ? "⏸ На паузе" : "● Бот работает";
+$("#pause").classList.toggle("on", s.paused && !viewer());
+const allPaper = s.desks.every(d => d.mode !== "live" || d.demo);
+let h = "";
+h += `<div class="tip"><b>${allPaper ? "Сейчас всё на бумаге" : "Внимание: есть реальные счета"}</b>${allPaper
+? "Это виртуальные деньги: бот проверяет стратегию без риска. Настоящие деньги не тратятся."
+: "Счета с пометкой «РЕАЛ» торгуют настоящими деньгами."}</div>`;
+const tot = s.desks.reduce((a, d) => a + (d.equity_usd ?? d.equity), 0), start = s.desks.reduce((a, d) => a + (d.start_usd ?? d.start), 0);
+const open = s.desks.reduce((a, d) => a + d.positions.length, 0);
+h += `<div class="card"><div class="muted">Всего на счетах</div>
+<div class="row"><span class="big">${fmt(tot)} $</span><span class="${cls(tot - start)} num">${sg(tot - start)} $</span></div>
+<div class="muted">прибыль ${sg((tot / (start || 1) - 1) * 100, 1)}% · открытых сделок: ${open}</div>${chart(s.equity || [], start)}
+<div class="muted small" style="margin-top:8px">Из чего сумма (старт → сейчас):<br>${s.desks.map(d => `${esc(d.title)}: ${fmt(d.start_usd ?? d.start, 0)} → ${fmt(d.equity_usd ?? d.equity, 0)} $`).join("<br>")}<br>
+Всего начинали с ${fmt(start, 0)} $. Новые счета прибавляют свой стартовый капитал к сумме — это не прибыль.</div></div>`;
+if ((s.news || []).length) {
+const [ver, date, items] = s.news[0];
+h += `<details class="card"><summary><b>🆕 Что нового</b> <span class="muted small">· обновление ${esc(date)}</span></summary>
+<div class="small" style="margin-top:8px">${items.map(x => `<div style="margin:4px 0">• ${esc(x)}</div>`).join("")}</div></details>`;
+}
+h += `<h2>Счета по биржам</h2>`;
+for (const d of s.desks) {
+const profit = d.equity - d.start;
+const stale = d.last_ok && Date.now()/1000 - d.last_ok > 1200;
+h += `<div class="card">
+<div class="row"><b>${esc(d.title)}${d.demo ? `<span class="badge">демо MT5</span>` : d.mode === "live" ? `<span class="badge live">РЕАЛ</span>` : ""}</b>
+<span class="num ${cls(profit)}">${sg(profit)} ${d.currency || "$"}</span></div>
+<div class="kv">
+<span>Баланс</span><span>${fmt(d.equity)} ${d.currency || "$"}</span>
+${d.broker_equity != null ? `<span>На счёте в MT5</span><span>${fmt(d.broker_equity)} $</span>` : ""}
+<span>Сегодня</span><span class="${cls(d.today)}">${sg(d.today)} ${d.currency || "$"}</span>
+<span>Торгует</span><span>${(d.type === "moex" || d.type === "us") ? "акции, только покупка" : d.type === "metals" ? "золото" : d.instrument === "futures" ? `фьючерсы, плечо ${d.leverage}x` : "обычные монеты"}</span>
+<span>${(d.type === "moex" || d.type === "us") ? "Акции" : "Инструменты"}</span><span>${esc(d.symbols.map(x => x.split("/")[0]).join(", "))}</span>
+<span>Сделок закрыто</span><span>${d.trades}${d.trades ? ` (в плюс ${Math.round(100*d.wins/d.trades)}%)` : ""}</span>
+<span>Открыто сейчас</span><span>${d.positions.length}</span>
+</div>
+${stale ? `<div class="warn small" style="margin-top:8px">⚠ Давно нет данных с биржи — проверь интернет</div>` : ""}
+${d.mt5 === false ? `<div class="warn small" style="margin-top:8px">⚠ MetaTrader не на связи</div>` : ""}
+</div>`;
+}
+if (!viewer()) h += `<button class="btn" id="scan">🔎 Проверить рынки прямо сейчас</button>
+<div class="muted small" style="text-align:center;margin-top:6px">Бот и так проверяет их каждые 5 минут</div>`;
+h += `<h2>Что происходило</h2><div class="card feed">${s.events.length ? s.events.slice(0, 30).map(e => `<div><time>${new Date(e.ts*1000).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</time>${esc(e.text)}</div>`).join("") : `<div class="empty">Пока тихо. Здесь появятся сигналы, сделки и P2P-связки.</div>`}</div>`;
+$("#home").innerHTML = h;
+if ($("#scan")) $("#scan").onclick = async () => { await api("/api/scan", {}); tg?.HapticFeedback?.notificationOccurred("success"); tg?.showAlert("Проверка запущена. Если будет сигнал — он придёт в чат."); };
+}
+function renderTrades() {
+if (viewer()) { $("#fut").innerHTML = ""; return; }
+let f = `<div class="tip"><b>Открытые сделки</b>Бот открывает и закрывает их сам по стратегии.${viewer() ? "" : " Кнопка «Закрыть» нужна, только если хочешь выйти раньше."}</div>`;
+let n = 0;
+for (const d of state.desks) for (const p of d.positions) {
+n++;
+const coin = p.symbol.split("/")[0];
+const toStop = Math.abs(p.stop / p.price - 1) * 100;
+f += `<div class="card">
+<div class="row"><b>${SIDE[p.side]} · ${esc(coin)}</b><span class="muted">${esc(d.title)}</span></div>
+<div class="row" style="margin-top:8px"><span class="muted">Результат сейчас</span><span class="big ${cls(p.pnl)}">${sg(p.pnl)} ${d.currency || "$"}</span></div>
+<div class="kv">
+<span>Цена входа</span><span>${px(p.entry)}</span>
+<span>Цена сейчас</span><span>${px(p.price)}</span>
+<span>Стоп-лосс (защита)</span><span>${px(p.stop)} <span class="muted small">· ${fmt(toStop, 1)}% от цены</span></span>
+<span>Цель (тейк-профит)</span><span>${p.take ? px(p.take) : "выход по сигналу"}</span>
+${p.liq ? `<span>Ликвидация</span><span class="warn">≈ ${px(p.liq)}</span>` : ""}
+${p.leverage ? `<span>Плечо</span><span>${p.leverage}x</span>` : ""}
+</div>
+${viewer() ? "" : `<button class="btn danger" data-close="${esc(d.market)}|${esc(p.symbol)}">Закрыть сделку сейчас</button>`}
+</div>`;
+}
+if (!n) f += `<div class="empty">Сейчас открытых сделок нет.<br>Бот откроет их сам, когда стратегия увидит сигнал.</div>`;
+const dt = x => x ? new Date(x).toLocaleString("ru-RU", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "—";
+const hist = state.desks.flatMap(d => (d.history || []).map(t => ({...t, title: d.title, mode: d.mode, demo: d.demo, cur: d.currency || "$", usd: (d.equity_usd ?? d.equity) / (d.equity || 1)})))
+.sort((a, b) => String(b.closed).localeCompare(String(a.closed)));
+f += `<h2>История сделок</h2>`;
+if (hist.length) {
+const tot = hist.reduce((a, t) => a + t.pnl * t.usd, 0), wins = hist.filter(t => t.pnl > 0).length;
+f += `<div class="card"><div class="row"><span class="muted">Закрыто сделок: ${hist.length} · в плюс ${Math.round(100 * wins / hist.length)}%</span><b class="${cls(tot)}">${sg(tot)} $</b></div></div>`;
+f += hist.slice(0, 60).map(t => `<div class="card">
+<div class="row"><b>${SIDE[t.side] || t.side} · ${esc(t.symbol.split("/")[0])}</b><span class="muted">${esc(t.title)}${t.mode === "live" && t.demo ? " · демо" : ""}</span></div>
+<div class="kv">
+<span>Открыта</span><span>${dt(t.opened)} по ${px(t.entry)}</span>
+<span>Закрыта</span><span>${dt(t.closed)} по ${px(t.exit)}</span>
+<span>Почему закрыта</span><span>${esc(t.why || "—")}</span>
+</div>
+<div class="row" style="margin-top:6px"><span class="muted">Результат</span><b class="big ${cls(t.pnl)}">${sg(t.pnl)} ${t.cur} <span class="small">(${sg(t.pnl_pct)}%)</span></b></div>
+</div>`).join("");
+} else {
+f += `<div class="empty">Закрытых сделок пока нет.<br>Как только бот закроет первую сделку, она появится здесь: когда открыл, когда закрыл, по какой цене и сколько заработал.</div>`;
+}
+$("#fut").innerHTML = f;
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => {
+const [m, sym] = b.dataset.close.split("|");
+tg?.showConfirm(`Закрыть сделку по ${sym.split("/")[0]} по текущей цене?`, async ok => {
+if (!ok) return;
+const r = await api("/api/close", {market: m, symbol: sym});
+tg?.showAlert(r.ok ? "Сделка закрыта" : (r.error || "Не получилось")); load();
+});
+});
+}
+function renderAgents() {
+$("#agents").innerHTML = `<div class="tip"><b>Помощники бота</b>Каждый следит за своим и пишет в чат только когда что-то важно.</div>`
++ state.agents.map(a => `<div class="card"><b>${esc(a.name)}</b>
+<div class="muted">${esc(a.about)}</div>
+<div style="margin-top:6px">${esc(a.status)}</div>
+<div class="muted small">проверял ${ago(a.last_run)}</div></div>`).join("");
+}
+async function load() {
+try { state = await api("/api/state"); showErr(""); renderAccounts(); renderTrades(); renderAgents(); if (tab === "stk") renderStk(); }
+catch (e) {
+if (String(e.message).includes("доступ")) return showErr(e.message);
+$("#error").innerHTML = `<div class="err"><b>Связь с ботом потеряна</b><br>Скорее всего, адрес панели поменялся. Закрой панель и нажми кнопку <b>«Панель»</b> в чате ещё раз — откроется новый адрес.<br><span class="small">Если не помогает — компьютер с ботом выключен или без интернета.</span>${tg ? `<button class="btn" id="reopen" style="margin-top:8px">Закрыть панель</button>` : ""}</div>`;
+if ($("#reopen")) $("#reopen").onclick = () => tg.close();
+}
+}
+async function loadP2P(refresh) {
+try {
+if (refresh) await api("/api/p2p/refresh", {fiat});
+p2p = await api("/api/p2p" + (fiat ? `?fiat=${fiat}` : ""));
+fiat = p2p.fiat; renderP2P();
+} catch (e) { $("#p2pbody").innerHTML = `<div class="err">Не удалось загрузить P2P: ${esc(e.message)}</div>`; }
+}
+document.querySelectorAll("#fiat button").forEach(b => b.onclick = async () => {
+fiat = b.dataset.f; await api("/api/p2p/settings", {fiat});
+$("#p2pbody").innerHTML = `<div class="empty">Собираю объявления…</div>`;
+setTimeout(() => loadP2P(), 400);
+});
+let mode = "p2p", arb = null;
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+mode = b.dataset.m;
+document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("act", x === b));
+["p2p", "spot", "fund"].forEach(m => $("#m_" + m).style.display = m === mode ? "" : "none");
+tg?.HapticFeedback?.selectionChanged();
+if (mode === "p2p") loadP2P(); else loadArb();
+});
+async function loadArb() {
+try { arb = await api("/api/arb"); renderArb(); }
+catch (e) { $("#spotbody").innerHTML = $("#fundbody").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+function renderArb() {
+const sp = arb?.spot || {}, fu = arb?.funding || {};
+if (!sp.updated) $("#spotbody").innerHTML = `<div class="empty">Первая проверка идёт — обычно до минуты.</div>`;
+else {
+const ok = (sp.items || []).filter(x => !x.flags.length), sus = (sp.items || []).filter(x => x.flags.length);
+let h = `<div class="muted small" style="margin:0 4px 8px">обновлено ${ago(sp.updated)} · учтены торговые комиссии 0,1% + 0,1%</div>`;
+h += ok.length ? ok.slice(0, 10).map(x => `<div class="card">
+<div class="row"><b>${esc(x.coin)}</b><span class="big pos">+${fmt(x.net)}%</span></div>
+<div class="step"><i>1</i><div>Купи на <b>${esc(x.buy_ex)}</b> по ${px(x.buy)} USDT</div></div>
+<div class="step"><i>2</i><div>Переведи ${esc(x.coin)} на ${esc(x.sell_ex)}<div class="muted small">проверь, что вывод и депозит открыты в одной сети; комиссия вывода не учтена</div></div></div>
+<div class="step"><i>3</i><div>Продай на <b>${esc(x.sell_ex)}</b> по ${px(x.sell)} USDT</div></div>
+<div class="profit"><span class="muted">${x.mine ? "твои биржи" : "нужен аккаунт на одной из бирж"}</span><span class="muted small">оборот за сутки ≥ ${fmt(x.vol/1000,0)} тыс. $</span></div>
+</div>`).join("") : `<div class="card empty">Сейчас заметных разниц цен нет — это нормально, крупные биржи быстро выравниваются.</div>`;
+if (sus.length) h += `<details><summary>Подозрительные (${sus.length}) — скорее всего ловушки</summary><div class="card">${sus.slice(0,10).map(x => `<div class="ad"><div class="row"><b>${esc(x.coin)}</b><span class="warn">+${fmt(x.net)}%</span></div><div class="muted small">${esc(x.buy_ex)} → ${esc(x.sell_ex)}</div><div class="flag">⚠ ${esc(x.flags[0])}</div></div>`).join("")}</div></details>`;
+$("#spotbody").innerHTML = h;
+}
+if (!fu.updated) $("#fundbody").innerHTML = `<div class="empty">Первая проверка идёт — обычно до минуты.</div>`;
+else {
+let h = "";
+const y = arb?.yields || {};
+if (y.updated) {
+const b = (y.basis || []).slice(0, 5), e = y.earn || [];
+h += `<div class="card"><div class="row"><b>🔒 Доход известен заранее</b><span class="muted small">${ago(y.updated)}</span></div>
+<div class="muted small" style="margin:4px 0 8px">Срочный фьючерс обычно дороже спота. Купи монету на споте и продай фьючерс на ту же сумму: в день экспирации цены сойдутся, разница — твоя, куда бы ни пошёл курс. Комиссии 0,25% учтены.</div>
+${b.map(x => `<div class="ad"><div class="row"><b>${esc(x.coin)} · ${esc(x.ex)}</b><span class="${cls(x.apr)} num">${sg(x.apr,1)}% годовых</span></div>
+<div class="muted small">до ${new Date(x.expiry*1000).toLocaleDateString("ru-RU")} (${fmt(x.days,0)} дн.) · фьючерс дороже на ${fmt(x.premium,2)}% · со 100 $ ≈ ${sg(x.net,2)} $</div></div>`).join("")}
+${e.length ? `<div class="muted small" style="margin-top:8px">Для сравнения, просто держать USDT на сбережениях: ${e.map(x => `${esc(x.ex)} ${fmt(x.apr,1)}%`).join(" · ")}. Если фьючерс даёт меньше — выгоднее сбережения.</div>` : ""}
+</div>`;
+}
+h += `<div class="muted small" style="margin:0 4px 8px">обновлено ${ago(fu.updated)} · комиссии на вход и выход ≈ 0,3% учтены в сроке окупаемости</div>`;
+const carry = (fu.carry || []).slice(0, 10);
+h += carry.length ? carry.map(x => `<div class="card">
+<div class="row"><b>${esc(x.coin)} · ${esc(x.ex)}</b><span class="big pos">≈${fmt(x.apr, 0)}%<span class="muted small"> годовых</span></span></div>
+<div class="kv">
+<span>Ставка</span><span>${sg(x.rate, 4)}% каждые ${fmt(x.hours,0)} ч</span>
+<span>В день</span><span>≈ ${fmt(x.day, 3)}%</span>
+<span>Комиссии окупятся</span><span>за ${x.payback_days ?? "—"} дн.</span>
+<span>Со 100 $ в день</span><span class="pos">≈ ${fmt(x.day, 2)} $</span>
+</div>
+<div class="muted small" style="margin-top:8px">Схема: купить ${esc(x.coin)} на споте ${esc(x.ex)} и шорт ${esc(x.coin)} на фьючерсах ${esc(x.ex)} на ту же сумму, плечо 1–2x.${x.mine ? "" : " Нужен аккаунт на этой бирже."}</div>
+</div>`).join("") : `<div class="card empty">Сейчас нет высокого фандинга на ликвидных монетах.</div>`;
+const cross = (fu.cross || []).slice(0, 8);
+if (cross.length) h += `<details><summary>Для опытных: разница фандинга между биржами</summary><div class="card">${cross.map(x => `<div class="ad"><div class="row"><b>${esc(x.coin)}</b><span>≈${fmt(x.apr,0)}% годовых</span></div><div class="muted small">шорт на ${esc(x.short_ex)} (${sg(x.short_day,3)}%/день) + лонг на ${esc(x.long_ex)} (${sg(x.long_day,3)}%/день)</div><div class="flag">⚠ ${esc(x.flags[0])}</div></div>`).join("")}</div></details>`;
+h += `<div class="muted small" style="margin:12px 4px">⚠ Ставка фандинга меняется каждый период и может стать отрицательной — тогда позицию закрывают. % годовых — ориентир, а не обещание.</div>`;
+$("#fundbody").innerHTML = h;
+}
+}
+function setupCalc(v, cur) {
+let side = "buy";
+const okFlags = a => !(a.flags || []).some(f => !f.startsWith("лимит"));   // надёжный, мой банк; лимит проверим сами
+const calc = () => {
+const where = $("#c_where").value.trim() || "там";
+const P = Number($("#c_price").value), amount = Number($("#c_amount").value), fee = Number($("#c_fee").value) || 0;
+if (!(P > 0) || !(amount > 0)) { $("#c_out").innerHTML = `<div class="muted small">Введи цену и сумму.</div>`; return; }
+let rows = [];
+if (side === "buy") {            // купил там → продаю на бирже
+const usdt = amount / P - fee;
+for (const a of (v.sells || []).filter(okFlags)) {
+const get = usdt * a.price;
+if (get < a.min_fiat || (a.max_fiat && get > a.max_fiat)) continue;
+rows.push({a, profit: get - amount, text: `Продай на <b>${esc(a.exchange)}</b> по <b>${px(a.price)} ${cur}</b>`});
+}
+} else {                         // покупаю на бирже → продаю там
+for (const a of (v.buys || []).filter(okFlags)) {
+if (amount < a.min_fiat || (a.max_fiat && amount > a.max_fiat)) continue;
+const usdt = amount / a.price - fee;
+rows.push({a, profit: usdt * P - amount, text: `Купи на <b>${esc(a.exchange)}</b> по <b>${px(a.price)} ${cur}</b>`});
+}
+}
+rows.sort((x, y) => y.profit - x.profit);
+rows = rows.slice(0, 3);
+if (!rows.length) { $("#c_out").innerHTML = `<div class="muted small">Нет надёжных объявлений, которые примут эту сумму с твоими банками.</div>`; return; }
+const first = side === "buy" ? `Купи USDT в <b>${esc(where)}</b> по ${px(P)} ${cur}` : null;
+$("#c_out").innerHTML = rows.map((r, i) => `<div class="ad">
+<div class="row"><span>${i === 0 ? "⭐ " : ""}${side === "buy" ? first + " → " + r.text : r.text + ` → продай в <b>${esc(where)}</b> по ${px(P)} ${cur}`}</span></div>
+<div class="muted small">${esc(r.a.nick)} · ${r.a.orders} сделок · ${fmt(r.a.rate,0)}% · лимит ${fmt(r.a.min_fiat,0)}–${fmt(r.a.max_fiat,0)} ${cur}</div>
+<div class="row"><span class="muted small">${fee ? `с учётом перевода ${fmt(fee,1)} USDT` : ""}</span><b class="${cls(r.profit)}">${sg(r.profit)} ${cur} (${sg(100 * r.profit / amount)}%)</b></div>
+</div>`).join("") + (rows[0].profit <= 0 ? `<div class="muted small" style="margin-top:6px">Пока в минус: эта цена невыгодна.</div>` : "");
+};
+document.querySelectorAll("#c_side button").forEach(b => b.onclick = () => {
+side = b.dataset.s;
+document.querySelectorAll("#c_side button").forEach(x => x.classList.toggle("act", x === b));
+calc();
+});
+["#c_where", "#c_price", "#c_amount", "#c_fee"].forEach(id => $(id).oninput = calc);
+calc();
+}
+function renderP2P() {
+const v = p2p, st = v.settings, cur = fiat === "RUB" ? "₽" : "$";
+document.querySelectorAll("#fiat button").forEach(b => b.classList.toggle("act", b.dataset.f === fiat));
+if (!v.updated) { $("#p2pbody").innerHTML = `<div class="empty">Собираю объявления… обычно до минуты.</div>`; setTimeout(loadP2P, 5000); return; }
+const amount = (st.amount || {})[fiat] ?? v.amount;
+let h = `<div class="muted small" style="margin:10px 4px">Сумма сделки: <b>${fmt(amount, 0)} ${cur}</b> · курс USDT ≈ ${px(v.median)} ${cur} · обновлено ${ago(v.updated)}</div>`;
+const opps = (v.opps || []).filter(o => o.net > 0).slice(0, 6);
+h += `<h2>Лучшие связки сейчас</h2>`;
+h += opps.length ? opps.map((o, i) => `<div class="card">
+<div class="row"><b>${i === 0 ? "⭐ " : ""}Связка ${i + 1}</b><span class="muted small">${o.same ? "на одной бирже" : "между биржами"}</span></div>
+<div class="step"><i>1</i><div>Купи USDT на <b>${esc(o.buy_ex)}</b> по <b>${px(o.buy_price)} ${cur}</b><div class="muted small">продавец ${esc(o.buy_nick)}${o.buy_max ? ` · лимит ${fmt(o.buy_min,0)}–${fmt(o.buy_max,0)} ${cur}` : ""}${o.buy_methods?.length ? " · " + esc(o.buy_methods.slice(0,2).join(", ")) : ""}</div></div></div>
+${o.same ? "" : `<div class="step"><i>2</i><div>Переведи USDT на ${esc(o.sell_ex)}<div class="muted small">комиссия перевода ≈ 1 USDT уже учтена</div></div></div>`}
+<div class="step"><i>${o.same ? 2 : 3}</i><div>Продай на <b>${esc(o.sell_ex)}</b> по <b>${px(o.sell_price)} ${cur}</b><div class="muted small">покупатель ${esc(o.sell_nick)}${o.sell_max ? ` · лимит ${fmt(o.sell_min,0)}–${fmt(o.sell_max,0)} ${cur}` : ""}${o.sell_methods?.length ? " · " + esc(o.sell_methods.slice(0,2).join(", ")) : ""}</div></div></div>
+<div class="profit"><span class="muted">Заработок с ${fmt(v.amount, 0)} ${cur}</span><span class="big pos">${sg(o.profit)} ${cur}</span></div>
+<div class="muted small" style="text-align:right">${sg(o.net)}%</div>
+</div>`).join("") : `<div class="card empty">Сейчас выгодных и надёжных связок нет.<br>Это нормально — они появляются ненадолго. Бот пришлёт уведомление в чат, когда найдёт.</div>`;
+h += `<div class="muted small" style="margin:4px 4px 0">⚠ Перед сделкой открой объявление на бирже, прочитай условия и проверь, что ФИО отправителя денег совпадает с аккаунтом.</div>`;
+h += `<details id="calcbox"><summary>🧮 Калькулятор: цена из CryptoBot или другого места</summary><div class="card">
+<div class="muted small">Нашёл цену там, где бот не видит объявлений (CryptoBot, обменник, знакомый)? Введи её — бот посчитает, сколько заработаешь вместе с лучшими объявлениями на биржах.</div>
+<label class="f"><span>Где цена</span><input id="c_where" value="CryptoBot"></label>
+<div class="seg" id="c_side" style="margin:8px 0"><button data-s="buy" class="act">Я там покупаю USDT</button><button data-s="sell">Я там продаю USDT</button></div>
+<label class="f"><span>Цена за 1 USDT<small>в ${cur}</small></span><input type="number" step="0.01" id="c_price" placeholder="например ${px(v.median)}"></label>
+<label class="f"><span>Сумма<small>в ${cur}</small></span><input type="number" id="c_amount" value="${amount}"></label>
+<label class="f"><span>Перевод между площадками<small>комиссия, USDT</small></span><input type="number" step="0.1" id="c_fee" value="${st.transfer_usdt ?? 1}"></label>
+<div id="c_out" style="margin-top:10px"></div>
+</div></details>`;
+const adList = arr => `<div class="card">` + (arr || []).slice(0, 10).map(a => `<div class="ad">
+<div class="row"><span><b class="num">${px(a.price)} ${cur}</b> <span class="muted">${esc(a.exchange)}</span></span>${rel(a.score)}</div>
+<div class="muted small">${esc(a.nick)} · ${a.orders} сделок · успешных ${fmt(a.rate,0)}% · от ${fmt(a.min_fiat,0)} до ${fmt(a.max_fiat,0)} ${cur}</div>
+${(a.flags||[]).slice(0,2).map(f => `<div class="flag">⚠ ${esc(f)}</div>`).join("")}
+</div>`).join("") + `</div>`;
+h += `<details><summary>Все объявления: где купить</summary>${adList(v.buys)}</details>`;
+h += `<details><summary>Все объявления: где продать</summary>${adList(v.sells)}</details>`;
+h += `<details><summary>⚙️ Настройки поиска</summary><div class="card">
+<label class="f"><span>Сумма одной сделки<small>в ${cur}</small></span><input type="number" id="f_amount" value="${amount}"></label>
+<label class="f"><span>Опыт контрагента<small>минимум сделок</small></span><input type="number" id="f_orders" value="${st.min_orders}"></label>
+<label class="f"><span>Успешных сделок<small>минимум, %</small></span><input type="number" id="f_rate" value="${st.min_rate}"></label>
+<label class="f"><span>Присылать в чат<small>если заработок от, %</small></span><input type="number" step="0.1" id="f_alert" value="${st.alert_spread}"></label>
+<div style="margin-top:10px">Мои банки и способы оплаты</div>
+<div class="muted small">Отметь свои — бот будет показывать только подходящие объявления. Ничего не отмечено = любые.</div>
+<div class="chips">${(v.methods||[]).map(m => { const n = (v.bank_counts||{})[m]; return `<button class="chip ${st.methods.includes(m)?"on":""}" data-m="${esc(m)}">${esc(m)}${n ? ` <span class="muted">${n}</span>` : ""}</button>`; }).join("")}</div>
+<div class="muted small">Цифра рядом с банком — сколько объявлений с ним есть сейчас.</div>
+<button class="btn" id="savef">Сохранить</button>
+</div></details>`;
+const errs = Object.entries(v.errors || {});
+if (errs.length) h += `<details><summary>Какие биржи сейчас недоступны (${errs.length})</summary><div class="card muted small">${errs.map(([k,e]) => `${esc(k.replace(" buy"," (покупка)").replace(" sell"," (продажа)"))}: ${esc(e)}`).join("<br>")}</div></details>`;
+$("#p2pbody").innerHTML = h;
+setupCalc(v, cur);
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => c.classList.toggle("on"));
+$("#savef").onclick = async () => {
+const methods = [...document.querySelectorAll(".chip.on")].map(c => c.dataset.m);
+await api("/api/p2p/settings", {amount: {...st.amount, [fiat]: Number($("#f_amount").value)}, min_orders: Number($("#f_orders").value),
+min_rate: Number($("#f_rate").value), alert_spread: Number($("#f_alert").value), methods});
+tg?.HapticFeedback?.notificationOccurred("success"); tg?.showAlert("Сохранено"); loadP2P();
+};
+}
+load(); setInterval(() => { if (document.hidden) return; load(); if (tab === "p2p" && !document.querySelector("details[open]")) { if (mode === "p2p") loadP2P(); else loadArb(); } if (tab === "sig") loadSig(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
