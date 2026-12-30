@@ -365,7 +365,7 @@ try {
 sig = await api("/api/signals"); renderSig();
 try { if (sig.updated) localStorage.setItem("sig", JSON.stringify(sig)); } catch (e) {}
 } catch (e) {
-if (sig?.updated) renderSig();
+if (sig?.updated) renderSig(); else $("#sigbody").innerHTML = "";
 $("#sigbody").insertAdjacentHTML("afterbegin", `<div class="err">${esc(e.message)}${sig?.updated ? " Ниже — прошлые данные." : ""}</div>`);
 }
 }
