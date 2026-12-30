@@ -168,8 +168,19 @@ const rel = s => s >= 70 ? `<span class="rel h">надёжный</span>` : s >= 
 let state = null, p2p = null, fiat = null, tab = "home";
 const API_BASE = (new URLSearchParams(location.search).get("api") || "").replace(/\/$/, "");
 async function api(path, body) {
-const r = await fetch(API_BASE + path, {method: body ? "POST" : "GET", headers: {"X-Init-Data": tg?.initData || "", "Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
-const j = await r.json().catch(() => ({}));
+for (let i = 0; ; i++) {
+const c = new AbortController(), t = setTimeout(() => c.abort(), 30000);
+try { return await call(path, body, c.signal); }
+catch (e) {
+const net = e.name === "AbortError" || e instanceof TypeError;
+if (!net) throw e;
+if (body || i) throw new Error("Нет связи с ботом. Закрой панель и открой снова кнопкой «Панель» в чате.");
+} finally { clearTimeout(t); }
+}
+}
+async function call(path, body, signal) {
+const r = await fetch(API_BASE + path, {signal, method: body ? "POST" : "GET", headers: {"X-Init-Data": tg?.initData || "", "Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+const j = await r.json().catch(() => { if (r.ok) throw new TypeError("обрыв"); return {}; });
 if (!r.ok) throw new Error(j.error || r.status);
 return j;
 }
@@ -349,8 +360,14 @@ document.querySelectorAll("#sigf button").forEach(x => x.classList.toggle("act",
 tg?.HapticFeedback?.selectionChanged(); renderSig();
 });
 async function loadSig() {
-try { sig = await api("/api/signals"); renderSig(); }
-catch (e) { $("#sigbody").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+if (!sig) { try { sig = JSON.parse(localStorage.getItem("sig")); } catch (e) {} if (sig?.updated) renderSig(); }
+try {
+sig = await api("/api/signals"); renderSig();
+try { if (sig.updated) localStorage.setItem("sig", JSON.stringify(sig)); } catch (e) {}
+} catch (e) {
+if (sig?.updated) renderSig();
+$("#sigbody").insertAdjacentHTML("afterbegin", `<div class="err">${esc(e.message)}${sig?.updated ? " Ниже — прошлые данные." : ""}</div>`);
+}
 }
 function renderSig() {
 if (!sig?.updated) { $("#sigbody").innerHTML = `<div class="empty">Первая проверка идёт — обычно 1–2 минуты после запуска бота.</div>`; return; }
@@ -700,7 +717,7 @@ min_rate: Number($("#f_rate").value), alert_spread: Number($("#f_alert").value),
 tg?.HapticFeedback?.notificationOccurred("success"); tg?.showAlert("Сохранено"); loadP2P();
 };
 }
-load(); setInterval(() => { if (document.hidden) return; load(); if (tab === "p2p" && !document.querySelector("details[open]")) { if (mode === "p2p") loadP2P(); else loadArb(); } if (tab === "sig") loadSig(); }, 60000);
+load(); setInterval(() => { if (document.hidden) return; load(); if (tab === "p2p" && !document.querySelector("details[open]")) { if (mode === "p2p") loadP2P(); else loadArb(); } if (tab === "sig" && sigtop === "coins") loadSig(); }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 </script>
 </body>
