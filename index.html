@@ -247,6 +247,8 @@ let h = `<div class="card" style="border:1px solid ${V[1]}">
 <div style="position:relative;height:8px;border-radius:4px;margin:8px 0;background:linear-gradient(90deg,var(--red),var(--hint) 50%,var(--green))">
 <div style="position:absolute;left:calc(${pos}% - 5px);top:-3px;width:10px;height:14px;border-radius:3px;background:var(--text)"></div></div>
 <div class="row muted small"><span>продавать</span><span>ждать</span><span>покупать</span></div>`;
+const bad = t.all && t.all.n >= 30 && t.all.usd1000 < 0;
+if (bad) h += `<div class="small neg" style="margin-top:8px">⚠️ Пока прогноз убыточный: верных ${t.all.pct}% из ${t.all.n}. Не открывай сделки только по нему.</div>`;
 if (f.note) h += `<div class="small" style="margin-top:8px">⚠️ ${esc(f.note)}</div>`;
 if (f.plan && f.side !== "wait") {
 const p = f.plan;
@@ -266,6 +268,7 @@ else h += `<div class="kv small" style="margin-top:6px">
 <span>Всего</span><span>${st.right} из ${st.n} верных (${st.pct}%) · цель ${st.targets}, стоп ${st.stops}</span>
 <span>Если бы по 1000 $</span><span class="num ${cls(st.usd1000)}">${sg(st.usd1000, 2)} $ (с комиссией)</span></div>
 ${(t.last || []).slice(0, 5).map(r => `<div class="row small" style="margin:3px 0"><span>${hm(r.ts)} ${r.side === "buy" ? "🟢 покупка" : "🔴 продажа"} от ${nn(r.price)}</span><span>${r.result === "target" ? "✅ цель" : r.result === "stop" ? "❌ стоп" : "⏱ час прошёл"} <span class="${cls(r.move)}">${sg(r.move, 2)}%</span></span></div>`).join("")}`;
+if (t.skipped) h += `<div class="muted small" style="margin-top:6px">Не засчитано ${t.skipped}: во время проверки бот был не на связи.</div>`;
 if (t.open) h += `<div class="muted small" style="margin-top:6px">Сейчас проверяется: ${t.open.side === "buy" ? "покупка" : "продажа"} от ${nn(t.open.price)} $ (${ago(t.open.ts)}).</div>`;
 h += `<div class="muted small" style="margin-top:8px">Прогноз по стакану — подсказка на короткий срок, не гарантия. Верь цифрам «как сбывались», а не одной стрелке. Для BTC бот использует этот прогноз и в своей стратегии: не входит, пока стакан явно против (ждёт до 4 ч).</div></div></div>`;
 return h;
